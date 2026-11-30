@@ -10,6 +10,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../utils/constants.dart';
 import '../utils/validators.dart';
+import 'enter_confirm_wrapper.dart';
 import 'snackbar_helper.dart';
 
 enum _EtapaConfigChefe {
@@ -466,7 +467,15 @@ class _ConfigChefeDialogState extends State<ConfigChefeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
+    final VoidCallback? onEnterConfirm = (_carregandoInicial || _processando)
+        ? null
+        : (_etapa == _EtapaConfigChefe.dadosEAutenticacao
+            ? () => _solicitarCodigoOtp()
+            : _confirmarCodigoESalvar);
+
+    return EnterConfirmWrapper(
+      onConfirm: onEnterConfirm,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 480),
@@ -533,6 +542,7 @@ class _ConfigChefeDialogState extends State<ConfigChefeDialog> {
           ),
         ),
       ),
+    ),
     );
   }
 

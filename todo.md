@@ -209,3 +209,29 @@ Este módulo implementa o fluxo completo de recuperação e redefinição de sen
   - Código incorreto digitado -> Mensagem de erro e contagem de tentativas.
   - Código expirado após 15 min -> Mensagem de expiração e opção de reenviar.
   - Telefone ou e-mail inexistente -> Mensagem amigável de que o usuário não foi localizado.
+
+---
+
+## 7. Notificação de Manutenção Assumida, Confirmação com Enter e Scroll da Dashboard
+
+### 7.1. Notificação para Gestores e Supervisores quando Técnico Assumir Manutenção
+- [x] **7.1.1. Criar `notificarManutencaoAssumida` em `api/mensagens.js`**
+  - Buscar usuários com perfil `'supervisor'` e `'gestor'` (além de `getTelefoneChefe()` e `getEmailChefe()`).
+  - Enviar notificação via WhatsApp e E-mail informando máquina, TAG, localização, motivo e o nome do técnico que assumiu a manutenção.
+- [x] **7.1.2. Disparar no listener `ocorrencias` em `api/mensagens.js`**
+  - Detectar transição para `emAndamento` (`statusAtual === 'emandamento' || statusAtual === '1'`) vinda de `aberta` / `0` / `aguardandoaprovacao` / `3` (evitando duplicar com retomada após entrega de material) e acionar `notificarManutencaoAssumida`.
+
+### 7.2. Confirmação de Modais com a Tecla Enter
+- [x] **7.2.1. Criar widget reutilizável `EnterConfirmWrapper` (`lib/widgets/enter_confirm_wrapper.dart`)**
+  - Capturar `LogicalKeyboardKey.enter` e `LogicalKeyboardKey.numpadEnter` via `CallbackShortcuts` + `Focus(autofocus: true)`.
+  - Suportar `Shift+Enter` para quebra de linha em campos multilinha quando necessário e `Enter` para confirmar o modal.
+- [x] **7.2.2. Aplicar `EnterConfirmWrapper` em todos os modais de confirmação**
+  - `lib/views/equipamento_detalhe_view.dart` (todos os modais de ação e confirmação)
+  - `lib/views/gerenciamento_maquinas_view.dart` (cadastro, edição e remoção)
+  - `lib/views/painel_supervisor_view.dart` (aprovar/designar e entregar material)
+  - `lib/views/painel_tecnico_view.dart` (pausar por material e finalizar com laudo)
+  - `lib/widgets/config_chefe_dialog.dart` (etapa de dados e etapa de OTP)
+
+### 7.3. Scroll Global na `DashboardView`
+- [x] **7.3.1. Englobar a página inteira no scroll da `DashboardView`**
+  - Substituir a estrutura atual por `Scrollbar` + `SingleChildScrollView` com `ScrollController` e `ListView.builder(shrinkWrap: true, physics: NeverScrollableScrollPhysics())` para que o header do cargo (`_RoleHeaderBanner`), filtros, resumo executivo e cards de máquinas rolem juntos como uma única página.

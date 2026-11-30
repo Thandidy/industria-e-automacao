@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/enter_confirm_wrapper.dart';
 import '../widgets/snackbar_helper.dart';
 import 'solicitar_acesso_view.dart';
 import 'recuperar_senha_view.dart';
@@ -66,7 +67,9 @@ class _LoginViewState extends State<LoginView> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return EnterConfirmWrapper(
+      onConfirm: _isLoading ? null : _handleLogin,
+      child: Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -113,6 +116,7 @@ class _LoginViewState extends State<LoginView> {
                     // Campo de Usuário / E-mail / Telefone
                     TextFormField(
                       controller: _userIdController,
+                      textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
                         labelText: 'E-mail, Usuário ou Telefone',
                         hintText: 'ex: teste@gmail.com, teste ou 11999998888',
@@ -132,6 +136,10 @@ class _LoginViewState extends State<LoginView> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) {
+                        if (!_isLoading) _handleLogin();
+                      },
                       decoration: InputDecoration(
                         labelText: 'Senha de Acesso',
                         prefixIcon: const Icon(Icons.lock_outline),
@@ -223,6 +231,7 @@ class _LoginViewState extends State<LoginView> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

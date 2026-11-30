@@ -383,6 +383,66 @@ export async function notificarDesignacaoTecnico({ db = dbPadrao, enviarMensagem
 }
 
 /**
+ * 3.B. Notifica Gestores, Supervisores e o Chefe quando um técnico ASSUMIR uma manutenção
+ */
+export async function notificarManutencaoAssumida({ db = dbPadrao, enviarMensagem, telefoneChefe, maquina, ocorrencia }) {
+  const chave = `assumida_${ocorrencia?._id || ocorrencia?.id || maquina?.id}`;
+  if (jaFoiNotificadoRecentemente(chave)) return;
+
+  const nome = maquina?.nome || ocorrencia?.equipamentoNome || 'Máquina';
+  const tag = maquina?.tag || ocorrencia?.equipamentoTag || 'N/A';
+  const localizacao = maquina?.localizacao || 'Chão de Fábrica';
+  const motivo = ocorrencia?.motivo || maquina?.motivoParada || 'Manutenção corretiva';
+  const tecnicoNome = ocorrencia?.tecnicoResponsavel ||
+                      ocorrencia?.tecnicoDesignado ||
+                      maquina?.tecnicoResponsavel ||
+                      'Técnico';
+  const horario = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+  const mensagem = `🛠️ *MANUTENÇÃO ASSUMIDA (SIGE)*\n\n` +
+                   `O técnico *${tecnicoNome}* acabou de assumir a manutenção da máquina *${nome}* (TAG: *${tag}*).\n\n` +
+                   `📍 *Localização:* ${localizacao}\n` +
+                   `📌 *Motivo:* ${motivo}\n` +
+                   `🕒 *Início:* ${horario}\n\n` +
+                   `⚙️ *Status:* Em andamento.`;
+
+  const lideranca = await buscarUsuariosPorPerfis(db, ['supervisor', 'gestor']);
+  const telefones = [
+    telefoneChefe,
+    ...lideranca.map((u) => u.telefone),
+  ].filter(Boolean);
+
+  console.log(`[WhatsApp] Notificando supervisores e gestores que ${tecnicoNome} assumiu ${nome} (${tag})...`);
+  await enviarParaDestinatarios(enviarMensagem, telefones, mensagem);
+
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
+  const emails = [
+    emailChefe,
+    ...lideranca.map((u) => u.email),
+  ].filter(Boolean);
+
+  const html = gerarTemplateNotificacao({
+    titulo: `🛠️ MANUTENÇÃO ASSUMIDA: ${tag}`,
+    subtitulo: `O técnico ${tecnicoNome} iniciou o atendimento`,
+    corHeader: '#0284c7',
+    itens: [
+      { label: 'Técnico Responsável', valor: tecnicoNome },
+      { label: 'Máquina', valor: `${nome} (${tag})` },
+      { label: 'Localização', valor: localizacao },
+      { label: 'Motivo', valor: motivo },
+      { label: 'Início', valor: horario },
+    ],
+    rodape: 'A manutenção está em andamento e pode ser acompanhada pelo aplicativo SIGE.'
+  });
+
+  await enviarParaDestinatariosEmail(emails, {
+    subject: `🛠️ [SIGE] ${tecnicoNome} assumiu a manutenção: ${nome} (${tag})`,
+    html,
+    text: `O técnico ${tecnicoNome} assumiu a manutenção da máquina ${nome} (${tag}) em ${localizacao}. Motivo: ${motivo}.`
+  });
+}
+
+/**
  * 4. Notifica quando o reparo/manutenção for finalizado:
  *    - Notifica a Equipe Técnica (todos os técnicos cadastrados)
  *    - Notifica o Supervisor, Gestores e o Telefone do Chefe
@@ -765,6 +825,13 @@ export function observarOcorrencias({
           // Mudança para aguardandoMaterial
           if ((statusAtual === 'aguardandomaterial' || statusAtual === '2') && statusAnt !== statusAtual) {
             await notificarFaltaMaterial({ ...opcoes, maquina, ocorrencia });
+          }
+
+          // Técnico assumiu a manutenção (aberta / aguardandoAprovacao -> emAndamento)
+          const virouEmAndamento = (statusAtual === 'emandamento' || statusAtual === '1') && statusAnt !== statusAtual;
+          const veioDePendente = statusAnt === 'aberta' || statusAnt === '0' || statusAnt === 'aguardandoaprovacao' || statusAnt === '3';
+          if (virouEmAndamento && veioDePendente) {
+            await notificarManutencaoAssumida({ ...opcoes, maquina, ocorrencia });
           }
 
           // Designação de técnico

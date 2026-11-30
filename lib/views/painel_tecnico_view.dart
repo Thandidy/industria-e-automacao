@@ -8,6 +8,7 @@ import '../utils/constants.dart';
 import '../providers/auth_provider.dart';
 import '../providers/ocorrencia_provider.dart';
 import '../widgets/custom_app_bar.dart';
+import '../widgets/enter_confirm_wrapper.dart';
 import '../widgets/snackbar_helper.dart';
 import '../widgets/loading_overlay.dart';
 
@@ -73,7 +74,9 @@ class _PainelTecnicoViewState extends State<PainelTecnicoView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
@@ -107,6 +110,7 @@ class _PainelTecnicoViewState extends State<PainelTecnicoView> {
             child: const Text('Confirmar Pausa', style: TextStyle(color: Colors.white)),
           ),
         ],
+      ),
       ),
     );
 
@@ -151,7 +155,13 @@ class _PainelTecnicoViewState extends State<PainelTecnicoView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.of(ctx).pop(true);
+          }
+        },
+        child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
@@ -209,6 +219,7 @@ class _PainelTecnicoViewState extends State<PainelTecnicoView> {
             child: const Text('Emitir Laudo & Liberar', style: TextStyle(color: Colors.white)),
           ),
         ],
+      ),
       ),
     );
 

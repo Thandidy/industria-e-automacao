@@ -25,6 +25,7 @@ class DashboardView extends StatefulWidget {
 
 class _DashboardViewState extends State<DashboardView> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   String _searchQuery = '';
   List<String> _selectedStatuses = ['TODOS'];
   bool _ordenarPorMaisTempoParado = false;
@@ -32,6 +33,7 @@ class _DashboardViewState extends State<DashboardView> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -152,84 +154,84 @@ class _DashboardViewState extends State<DashboardView> {
 
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await equipamentoProvider.carregarEquipamentos();
-        },
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Banner de Destaque Visual por Cargo com Acesso Rápido às Abas Exclusivas
-                  _RoleHeaderBanner(usuario: usuario),
+      body: Scrollbar(
+        controller: _scrollController,
+        thumbVisibility: true,
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await equipamentoProvider.carregarEquipamentos();
+          },
+          child: SingleChildScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Banner de Destaque Visual por Cargo com Acesso Rápido às Abas Exclusivas
+                _RoleHeaderBanner(usuario: usuario),
 
-                  SearchFilterBar(
-                    searchController: _searchController,
-                    onSearchChanged: (query) {
-                      setState(() {
-                        _searchQuery = query;
-                      });
-                    },
-                    statusFilters: _selectedStatuses,
-                    onStatusFiltersChanged: (statuses) {
-                      setState(() {
-                        _selectedStatuses = statuses;
-                      });
-                    },
-                  ),
+                SearchFilterBar(
+                  searchController: _searchController,
+                  onSearchChanged: (query) {
+                    setState(() {
+                      _searchQuery = query;
+                    });
+                  },
+                  statusFilters: _selectedStatuses,
+                  onStatusFiltersChanged: (statuses) {
+                    setState(() {
+                      _selectedStatuses = statuses;
+                    });
+                  },
+                ),
 
-                  // Barra de Filtro Avançado exclusiva do Supervisor / Gestor
-                  PermissionGuard(
-                    permission: AppPermission.filtrosAvancadosIndisponibilidade,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.filter_list, size: 18, color: Colors.orange),
-                          const SizedBox(width: 8),
-                          const Text('Filtro de Gestão: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          FilterChip(
-                            label: const Text('Indisponíveis há mais tempo'),
-                            selected: _ordenarPorMaisTempoParado,
-                            onSelected: (val) {
-                              setState(() => _ordenarPorMaisTempoParado = val);
-                            },
-                          ),
-                        ],
-                      ),
+                // Barra de Filtro Avançado exclusiva do Supervisor / Gestor
+                PermissionGuard(
+                  permission: AppPermission.filtrosAvancadosIndisponibilidade,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.filter_list, size: 18, color: Colors.orange),
+                        const SizedBox(width: 8),
+                        const Text('Filtro de Gestão: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        FilterChip(
+                          label: const Text('Indisponíveis há mais tempo'),
+                          selected: _ordenarPorMaisTempoParado,
+                          onSelected: (val) {
+                            setState(() => _ordenarPorMaisTempoParado = val);
+                          },
+                        ),
+                      ],
                     ),
                   ),
+                ),
 
-                  // Resumo executivo de métricas rápidas
-                  if (equipamentoProvider.equipamentos.isNotEmpty)
-                    _ResumoExecutive(
-                      equipamentos: equipamentoProvider.equipamentos,
-                      statusCounts: equipamentoProvider.statusCounts,
-                    ),
-                ],
-              ),
-            ),
+                // Resumo executivo de métricas rápidas
+                if (equipamentoProvider.equipamentos.isNotEmpty)
+                  _ResumoExecutive(
+                    equipamentos: equipamentoProvider.equipamentos,
+                    statusCounts: equipamentoProvider.statusCounts,
+                  ),
 
-            // Lista de equipamentos ou estados vazios/carregando
-            if (equipamentoProvider.isLoading)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (equipamentosFiltrados.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: _EmptyState(),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.only(top: 8, bottom: 32),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
+                // Lista de equipamentos ou estados vazios/carregando
+                if (equipamentoProvider.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 64),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (equipamentosFiltrados.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: _EmptyState(),
+                  )
+                else
+                  ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 8, bottom: 32),
+                    itemCount: equipamentosFiltrados.length,
+                    itemBuilder: (context, index) {
                       final equipamento = equipamentosFiltrados[index];
                       return InkWell(
                         borderRadius: BorderRadius.circular(16),
@@ -248,11 +250,10 @@ class _DashboardViewState extends State<DashboardView> {
                         ),
                       );
                     },
-                    childCount: equipamentosFiltrados.length,
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../models/ocorrencia.dart';
 import '../providers/auth_provider.dart';
 import '../providers/ocorrencia_provider.dart';
 import '../utils/constants.dart';
+import '../widgets/enter_confirm_wrapper.dart';
 import '../widgets/snackbar_helper.dart';
 
 /// Painel Operacional Exclusivo do Supervisor
@@ -31,7 +32,9 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => EnterConfirmWrapper(
+          onConfirm: tecnicoIdSelecionado == null ? null : () => Navigator.of(ctx).pop(true),
+          child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
@@ -121,6 +124,7 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
             ),
           ],
         ),
+        ),
       ),
     );
 
@@ -163,7 +167,13 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.of(ctx).pop(true);
+          }
+        },
+        child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
@@ -225,6 +235,7 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
             },
           ),
         ],
+      ),
       ),
     );
 

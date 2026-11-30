@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/equipamento_provider.dart';
 import '../utils/constants.dart';
 import '../widgets/custom_app_bar.dart';
+import '../widgets/enter_confirm_wrapper.dart';
 import '../widgets/snackbar_helper.dart';
 import '../widgets/status_badge.dart';
 
@@ -36,9 +37,47 @@ class _GerenciamentoMaquinasViewState extends State<GerenciamentoMaquinasView> {
     final nomeController = TextEditingController();
     final localizacaoController = TextEditingController();
 
+    void confirmarCadastro(BuildContext ctx) {
+      if (!formKey.currentState!.validate()) return;
+
+      final auth = context.read<AuthProvider>();
+      final usuario = auth.usuario;
+      if (usuario == null) return;
+
+      final novoEquipamento = Equipamento(
+        id: 'eq-${DateTime.now().millisecondsSinceEpoch}',
+        tag: tagController.text.trim().toUpperCase(),
+        nome: nomeController.text.trim(),
+        localizacao: localizacaoController.text.trim(),
+        status: StatusEquipamento.operando,
+        ultimoAtualizacao: DateTime.now(),
+      );
+
+      try {
+        context
+            .read<EquipamentoProvider>()
+            .adicionarEquipamento(novoEquipamento, usuario);
+
+        Navigator.of(ctx).pop();
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: 'Máquina ${novoEquipamento.tag} adicionada com sucesso!',
+          isSuccess: true,
+        );
+      } catch (e) {
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    }
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => confirmarCadastro(ctx),
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.add_circle_outline, color: Colors.blue),
@@ -101,44 +140,11 @@ class _GerenciamentoMaquinasViewState extends State<GerenciamentoMaquinasView> {
             child: const Text('Cancelar'),
           ),
           ElevatedButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-
-              final auth = context.read<AuthProvider>();
-              final usuario = auth.usuario;
-              if (usuario == null) return;
-
-              final novoEquipamento = Equipamento(
-                id: 'eq-${DateTime.now().millisecondsSinceEpoch}',
-                tag: tagController.text.trim().toUpperCase(),
-                nome: nomeController.text.trim(),
-                localizacao: localizacaoController.text.trim(),
-                status: StatusEquipamento.operando,
-                ultimoAtualizacao: DateTime.now(),
-              );
-
-              try {
-                context
-                    .read<EquipamentoProvider>()
-                    .adicionarEquipamento(novoEquipamento, usuario);
-
-                Navigator.of(ctx).pop();
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: 'Máquina ${novoEquipamento.tag} cadastrada com sucesso!',
-                  isSuccess: true,
-                );
-              } catch (e) {
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: e.toString().replaceFirst('Exception: ', ''),
-                  isError: true,
-                );
-              }
-            },
+            onPressed: () => confirmarCadastro(ctx),
             child: const Text('Cadastrar'),
           ),
         ],
+      ),
       ),
     );
   }
@@ -149,9 +155,45 @@ class _GerenciamentoMaquinasViewState extends State<GerenciamentoMaquinasView> {
     final nomeController = TextEditingController(text: eq.nome);
     final localizacaoController = TextEditingController(text: eq.localizacao);
 
+    Future<void> salvarEdicao(BuildContext ctx) async {
+      if (!formKey.currentState!.validate()) return;
+
+      final auth = context.read<AuthProvider>();
+      final usuario = auth.usuario;
+      if (usuario == null) return;
+
+      try {
+        await context.read<EquipamentoProvider>().editarEquipamento(
+              id: eq.id,
+              tag: tagController.text,
+              nome: nomeController.text,
+              localizacao: localizacaoController.text,
+              usuario: usuario,
+            );
+
+        if (!ctx.mounted) return;
+        Navigator.of(ctx).pop();
+        if (!context.mounted) return;
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: 'Máquina ${tagController.text.toUpperCase()} atualizada com sucesso!',
+          isSuccess: true,
+        );
+      } catch (e) {
+        if (!context.mounted) return;
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    }
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => salvarEdicao(ctx),
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.edit, color: Colors.teal),
@@ -217,49 +259,45 @@ class _GerenciamentoMaquinasViewState extends State<GerenciamentoMaquinasView> {
             style: ElevatedButton.styleFrom(backgroundColor: Colors.teal),
             icon: const Icon(Icons.save, color: Colors.white, size: 18),
             label: const Text('Salvar Alterações', style: TextStyle(color: Colors.white)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-
-              final auth = context.read<AuthProvider>();
-              final usuario = auth.usuario;
-              if (usuario == null) return;
-
-              try {
-                await context.read<EquipamentoProvider>().editarEquipamento(
-                      id: eq.id,
-                      tag: tagController.text,
-                      nome: nomeController.text,
-                      localizacao: localizacaoController.text,
-                      usuario: usuario,
-                    );
-
-                if (!ctx.mounted) return;
-                Navigator.of(ctx).pop();
-                if (!context.mounted) return;
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: 'Máquina ${tagController.text.toUpperCase()} atualizada com sucesso!',
-                  isSuccess: true,
-                );
-              } catch (e) {
-                if (!context.mounted) return;
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: e.toString().replaceFirst('Exception: ', ''),
-                  isError: true,
-                );
-              }
-            },
+            onPressed: () => salvarEdicao(ctx),
           ),
         ],
+      ),
       ),
     );
   }
 
   void _confirmarRemocao(BuildContext context, Equipamento eq) {
+    void executarRemocao(BuildContext ctx) {
+      final auth = context.read<AuthProvider>();
+      final usuario = auth.usuario;
+      if (usuario == null) return;
+
+      try {
+        context
+            .read<EquipamentoProvider>()
+            .removerEquipamento(eq.id, usuario);
+
+        Navigator.of(ctx).pop();
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: 'Máquina ${eq.tag} removida com sucesso.',
+          isWarning: true,
+        );
+      } catch (e) {
+        SnackbarHelper.showSnackbar(
+          context: context,
+          message: e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
+      }
+    }
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => executarRemocao(ctx),
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.delete_forever, color: Colors.red),
@@ -277,33 +315,11 @@ class _GerenciamentoMaquinasViewState extends State<GerenciamentoMaquinasView> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () {
-              final auth = context.read<AuthProvider>();
-              final usuario = auth.usuario;
-              if (usuario == null) return;
-
-              try {
-                context
-                    .read<EquipamentoProvider>()
-                    .removerEquipamento(eq.id, usuario);
-
-                Navigator.of(ctx).pop();
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: 'Máquina ${eq.tag} removida com sucesso.',
-                  isWarning: true,
-                );
-              } catch (e) {
-                SnackbarHelper.showSnackbar(
-                  context: context,
-                  message: e.toString().replaceFirst('Exception: ', ''),
-                  isError: true,
-                );
-              }
-            },
+            onPressed: () => executarRemocao(ctx),
             child: const Text('Remover', style: TextStyle(color: Colors.white)),
           ),
         ],
+      ),
       ),
     );
   }

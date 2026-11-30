@@ -9,6 +9,7 @@ import '../utils/helpers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/ocorrencia_provider.dart';
 import '../widgets/custom_app_bar.dart';
+import '../widgets/enter_confirm_wrapper.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/snackbar_helper.dart';
 
@@ -44,7 +45,13 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => EnterConfirmWrapper(
+          onConfirm: () {
+            if (formKey.currentState!.validate()) {
+              Navigator.of(ctx).pop(true);
+            }
+          },
+          child: AlertDialog(
           title: const Row(
             children: [
               Icon(Icons.warning_amber_rounded, color: Colors.red),
@@ -110,6 +117,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
               child: const Text('Confirmar Parada', style: TextStyle(color: Colors.white)),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -213,7 +221,9 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        child: AlertDialog(
         title: const Text('Pausar Atendimento'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -237,6 +247,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
             child: const Text('Confirmar Pausa'),
           ),
         ],
+      ),
       ),
     );
 
@@ -282,7 +293,13 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.of(ctx).pop(true);
+          }
+        },
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.assignment_turned_in, color: Colors.green),
@@ -343,6 +360,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
           ),
         ],
       ),
+      ),
     );
 
     if (confirmou != true) return;
@@ -394,7 +412,9 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => EnterConfirmWrapper(
+          onConfirm: tecnicoIdSelecionado == null ? null : () => Navigator.of(ctx).pop(true),
+          child: AlertDialog(
           title: const Row(
             children: [
               Icon(Icons.verified_user, color: Colors.teal),
@@ -455,6 +475,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
             ),
           ],
         ),
+        ),
       ),
     );
 
@@ -498,7 +519,9 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => EnterConfirmWrapper(
+          onConfirm: () => Navigator.of(ctx).pop(true),
+          child: AlertDialog(
           title: const Text('Reatribuir Prioridade da Ocorrência'),
           content: DropdownButtonFormField<String>(
             initialValue: prioridade,
@@ -520,6 +543,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
               child: const Text('Atualizar Prioridade'),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -562,7 +586,9 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () => Navigator.of(ctx).pop(true),
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.verified, color: Colors.purple),
@@ -597,6 +623,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
             child: const Text('Contra-assinar e Liberar', style: TextStyle(color: Colors.white)),
           ),
         ],
+      ),
       ),
     );
 
@@ -639,7 +666,13 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
 
     final confirmou = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => EnterConfirmWrapper(
+        onConfirm: () {
+          if (formKey.currentState!.validate()) {
+            Navigator.of(ctx).pop(true);
+          }
+        },
+        child: AlertDialog(
         title: const Row(
           children: [
             Icon(Icons.local_shipping, color: Colors.teal),
@@ -695,6 +728,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
           ),
         ],
       ),
+      ),
     );
 
     if (confirmou != true) return;
@@ -739,7 +773,9 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
+        builder: (ctx, setDialogState) => EnterConfirmWrapper(
+          onConfirm: tecnicoIdSelecionado == null ? null : () => Navigator.of(ctx).pop(true),
+          child: AlertDialog(
           title: const Row(
             children: [
               Icon(Icons.person_pin_circle, color: Colors.indigo),
@@ -793,6 +829,7 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
                   : () => Navigator.of(ctx).pop(true),
             ),
           ],
+        ),
         ),
       ),
     );
