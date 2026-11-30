@@ -421,18 +421,23 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
                   child: Text('Nenhum técnico cadastrado encontrado.', style: TextStyle(color: Colors.red)),
                 )
               else
-                ...tecnicos.map((tec) => RadioListTile<String>(
+                RadioGroup<String>(
+                  groupValue: tecnicoIdSelecionado,
+                  onChanged: (v) {
+                    setDialogState(() {
+                      tecnicoIdSelecionado = v;
+                      tecnicoNomeSelecionado = tecnicos.firstWhere((t) => t['id'] == v)['nome'];
+                    });
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: tecnicos.map((tec) => RadioListTile<String>(
                       title: Text(tec['nome']!),
                       subtitle: Text('ID: ${tec['id']}'),
                       value: tec['id']!,
-                      groupValue: tecnicoIdSelecionado,
-                      onChanged: (v) {
-                        setDialogState(() {
-                          tecnicoIdSelecionado = v;
-                          tecnicoNomeSelecionado = tec['nome'];
-                        });
-                      },
-                    )),
+                    )).toList(),
+                  ),
+                ),
             ],
           ),
           actions: [
@@ -755,18 +760,23 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
               const SizedBox(height: 16),
               const Text('Selecione o técnico responsável:', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              ...tecnicos.map((tec) => RadioListTile<String>(
-                    title: Text(tec['nome']!),
-                    subtitle: Text('ID: ${tec['id']}'),
-                    value: tec['id']!,
-                    groupValue: tecnicoIdSelecionado,
-                    onChanged: (v) {
-                      setDialogState(() {
-                        tecnicoIdSelecionado = v;
-                        tecnicoNomeSelecionado = tec['nome'];
-                      });
-                    },
-                  )),
+              RadioGroup<String>(
+                  groupValue: tecnicoIdSelecionado,
+                  onChanged: (v) {
+                    setDialogState(() {
+                      tecnicoIdSelecionado = v;
+                      tecnicoNomeSelecionado = tecnicos.firstWhere((t) => t['id'] == v)['nome'];
+                    });
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: tecnicos.map((tec) => RadioListTile<String>(
+                      title: Text(tec['nome']!),
+                      subtitle: Text('ID: ${tec['id']}'),
+                      value: tec['id']!,
+                    )).toList(),
+                  ),
+                ),
             ],
           ),
           actions: [

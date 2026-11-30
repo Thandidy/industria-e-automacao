@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +8,17 @@ import 'providers/equipamento_provider.dart';
 import 'providers/ocorrencia_provider.dart';
 import 'routes/route_guard.dart';
 import 'utils/theme.dart';
+
+/// Habilita scroll via mouse drag, touch e trackpad no Flutter Web.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +47,7 @@ class MyApp extends StatelessWidget {
             title: 'SIGE - Indústria & Manutenção',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
+            scrollBehavior: AppScrollBehavior(),
             initialRoute: '/login',
             onGenerateRoute: (settings) => RouteGuard.onGenerateRoute(settings, context),
           );
