@@ -52,11 +52,31 @@ console.log('Iniciando conexão Baileys e ouvintes do Firestore...\n');
 
 import http from 'http';
 import handlerDecidir from '../api/decidir.js';
+import handlerConfigChefe from '../api/config-chefe.js';
 
 // Servidor HTTP local para processar decisões dos links de e-mail e web sem depender da Vercel
 const PORT = process.env.PORT || 3000;
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+
+  const criarMockRes = () => ({
+    statusCode: 200,
+    setHeader: (k, v) => res.setHeader(k, v),
+    status: function (code) {
+      this.statusCode = code;
+      return this;
+    },
+    json: function (data) {
+      res.writeHead(this.statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(data));
+    },
+    send: function (body) {
+      res.writeHead(this.statusCode, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(body);
+    },
+    end: () => res.end(),
+  });
+
   if (reqUrl.pathname === '/api/decidir') {
     const query = Object.fromEntries(reqUrl.searchParams.entries());
     const mockReq = {
@@ -65,29 +85,35 @@ const server = http.createServer(async (req, res) => {
       method: req.method,
       headers: req.headers,
     };
-    const mockRes = {
-      statusCode: 200,
-      setHeader: (k, v) => res.setHeader(k, v),
-      status: function (code) {
-        this.statusCode = code;
-        return this;
-      },
-      json: function (data) {
-        res.writeHead(this.statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
-        res.end(JSON.stringify(data));
-      },
-      send: function (body) {
-        res.writeHead(this.statusCode, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(body);
-      },
-      end: () => res.end(),
-    };
     try {
-      await handlerDecidir(mockReq, mockRes);
+      await handlerDecidir(mockReq, criarMockRes());
     } catch (e) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ sucesso: false, erro: e.message }));
     }
+  } else if (reqUrl.pathname === '/api/config-chefe') {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      let body = {};
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        if (raw) body = JSON.parse(raw);
+      } catch (_) {}
+      const query = Object.fromEntries(reqUrl.searchParams.entries());
+      const mockReq = {
+        query,
+        body,
+        method: req.method,
+        headers: req.headers,
+      };
+      try {
+        await handlerConfigChefe(mockReq, criarMockRes());
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ sucesso: false, erro: e.message }));
+      }
+    });
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('Not Found');

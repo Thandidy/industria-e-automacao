@@ -22,7 +22,7 @@ class PainelSupervisorView extends StatefulWidget {
 class _PainelSupervisorViewState extends State<PainelSupervisorView> {
   bool _isLoading = false;
 
-  Future<void> _abrirModalAprovarEDesignar(Ocorrencia ocorrencia) async {
+  Future<void> _abrirModalAprovarEDesignar(BuildContext context, Ocorrencia ocorrencia) async {
     final provider = context.read<OcorrenciaProvider>();
     final tecnicos = provider.tecnicosDisponiveis;
     String? tecnicoIdSelecionado = ocorrencia.tecnicoDesignadoId;
@@ -86,24 +86,18 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
                     child: Text('Nenhum técnico cadastrado na coleção de usuários.', style: TextStyle(color: Colors.grey)),
                   )
                 else
-                  RadioGroup<String>(
-                    groupValue: tecnicoIdSelecionado,
-                    onChanged: (v) {
-                      setDialogState(() {
-                        tecnicoIdSelecionado = v;
-                        final tec = tecnicos.firstWhere((t) => t['id'] == v, orElse: () => {});
-                        tecnicoNomeSelecionado = tec['nome'];
-                      });
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: tecnicos.map((tec) => RadioListTile<String>(
-                            title: Text(tec['nome']!, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('ID: ${tec['id']}'),
-                            value: tec['id']!,
-                          )).toList(),
-                    ),
-                  ),
+                  ...tecnicos.map((tec) => RadioListTile<String>(
+                        title: Text(tec['nome']!, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text('ID: ${tec['id']}'),
+                        value: tec['id']!,
+                        groupValue: tecnicoIdSelecionado,
+                        onChanged: (v) {
+                          setDialogState(() {
+                            tecnicoIdSelecionado = v;
+                            tecnicoNomeSelecionado = tec['nome'];
+                          });
+                        },
+                      )),
               ],
             ),
           ),
@@ -158,7 +152,7 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
     }
   }
 
-  Future<void> _abrirModalEntregarMaterial(Ocorrencia ocorrencia) async {
+  Future<void> _abrirModalEntregarMaterial(BuildContext context, Ocorrencia ocorrencia) async {
     final formKey = GlobalKey<FormState>();
     final descricaoController = TextEditingController();
 
@@ -436,41 +430,17 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
                           ),
                       ],
                     ),
-                    Builder(
-                      builder: (context) {
-                        final jaIniciouOuPediuMaterial = oc.dataInicio != null ||
-                            oc.status == StatusOcorrencia.emAndamento ||
-                            oc.solicitouMaterial ||
-                            oc.status == StatusOcorrencia.aguardandoMaterial;
-
-                        final podeReatribuir = !jaIniciouOuPediuMaterial;
-
-                        return ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: precisaAprovacao
-                                ? Colors.purpleAccent.shade700
-                                : (podeReatribuir ? Colors.indigo : Colors.grey.shade700),
-                            disabledBackgroundColor: Colors.grey.withValues(alpha: 0.15),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          ),
-                          icon: Icon(
-                            precisaAprovacao
-                                ? Icons.gavel
-                                : (podeReatribuir ? Icons.edit : Icons.lock_outline),
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                          label: Text(
-                            precisaAprovacao
-                                ? 'Aprovar & Designar'
-                                : (podeReatribuir
-                                    ? 'Reatribuir Técnico'
-                                    : 'Atendimento em Curso (Bloqueado)'),
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
-                          ),
-                          onPressed: podeReatribuir ? () => _abrirModalAprovarEDesignar(oc) : null,
-                        );
-                      },
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: precisaAprovacao ? Colors.purpleAccent.shade700 : Colors.indigo,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
+                      icon: Icon(precisaAprovacao ? Icons.gavel : Icons.edit, size: 16, color: Colors.white),
+                      label: Text(
+                        precisaAprovacao ? 'Aprovar & Designar' : 'Reatribuir Técnico',
+                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                      onPressed: () => _abrirModalAprovarEDesignar(context, oc),
                     ),
                   ],
                 ),
@@ -565,7 +535,7 @@ class _PainelSupervisorViewState extends State<PainelSupervisorView> {
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.teal),
                     icon: const Icon(Icons.local_shipping, size: 16, color: Colors.white),
                     label: const Text('Entregar Material', style: TextStyle(color: Colors.white)),
-                    onPressed: () => _abrirModalEntregarMaterial(oc),
+                    onPressed: () => _abrirModalEntregarMaterial(context, oc),
                   ),
                 ),
               ],

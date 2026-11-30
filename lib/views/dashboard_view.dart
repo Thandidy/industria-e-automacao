@@ -11,6 +11,7 @@ import '../widgets/custom_app_bar.dart';
 import '../widgets/equipamento_card.dart';
 import '../widgets/permission_guard.dart';
 import '../widgets/search_filter_bar.dart';
+import '../widgets/config_chefe_dialog.dart';
 import 'equipamento_detalhe_view.dart';
 
 /// Tela principal do aplicativo - Dashboard com listagem e status de equipamentos
@@ -131,6 +132,21 @@ class _DashboardViewState extends State<DashboardView> {
               icon: const Icon(Icons.settings_suggest),
               tooltip: 'Gerenciamento de Máquinas',
               onPressed: () => Navigator.of(context).pushNamed('/gerenciamento-maquinas'),
+            ),
+          ),
+
+          // 4. Botão de Configuração de Contato do Chefe (EXCLUSIVO do Gestor)
+          PermissionGuard(
+            permission: AppPermission.alterarContatoChefe,
+            child: IconButton(
+              icon: const Icon(Icons.manage_accounts_outlined),
+              tooltip: 'Contato do Chefe (WhatsApp / E-mail)',
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => const ConfigChefeDialog(),
+                );
+              },
             ),
           ),
 
@@ -329,6 +345,18 @@ class _RoleHeaderBanner extends StatelessWidget {
             icon: Icons.analytics_outlined,
             color: Colors.teal.shade700,
             onTap: () => Navigator.of(context).pushNamed('/relatorios'),
+          ),
+          const SizedBox(width: 8),
+          _QuickActionButton(
+            label: 'Contato do Chefe',
+            icon: Icons.manage_accounts_outlined,
+            color: Colors.blueGrey.shade700,
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (_) => const ConfigChefeDialog(),
+              );
+            },
           ),
         ];
         break;

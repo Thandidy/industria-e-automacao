@@ -124,4 +124,56 @@ class ApiService {
       return false;
     }
   }
+
+  /// Obtém a configuração efetiva do Chefe (Firestore com fallback para .env)
+  static Future<Map<String, dynamic>> obterConfigChefe() async {
+    try {
+      final url = Uri.parse('$baseUrl/api/config-chefe');
+      final response = await http
+          .get(url, headers: {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+      return {'erro': 'HTTP ${response.statusCode}'};
+    } catch (e) {
+      return {'erro': e.toString()};
+    }
+  }
+
+  /// Notifica o telefone antigo, novo e e-mail sobre alteração no contato do chefe
+  static Future<bool> notificarAlteracaoChefe({
+    required String telefoneAnterior,
+    required String telefoneNovo,
+    required String emailAnterior,
+    required String emailNovo,
+    required String alteradoPorNome,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl/api/config-chefe');
+      final response = await http
+          .post(
+            url,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'acao': 'notificar_alteracao',
+              'telefoneAnterior': telefoneAnterior,
+              'telefoneNovo': telefoneNovo,
+              'emailAnterior': emailAnterior,
+              'emailNovo': emailNovo,
+              'alteradoPorNome': alteradoPorNome,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['sucesso'] == true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 }

@@ -9,15 +9,15 @@ import {
 import { observarOcorrencias } from './mensagens.js';
 import { observarRecuperacoesSenha } from './recuperacao.js';
 import { enviarEmail } from './email.js';
+import {
+  iniciarObservadorConfigChefe,
+  iniciarObservadorAlteracaoChefe,
+  getTelefoneChefe,
+  getEmailChefe,
+} from './config-chefe.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
-
-// ---------------------------------------------------------------------------
-// Configurações do chefe
-// ---------------------------------------------------------------------------
-const TELEFONE_CHEFE = (process.env.TELEFONE_CHEFE || '').trim().replace(/['"]/g, '');
-const EMAIL_CHEFE    = (process.env.EMAIL_CHEFE    || '').trim();
 
 export function obterBaseUrl() {
   return globalThis.__CLOUDFLARE_URL__ || process.env.BASE_URL ||
@@ -94,7 +94,8 @@ export function iniciarObservadorSolicitacoes() {
             `❌ Rejeitar: ${linkRejeitar}`;
 
           try {
-            const resultado = await enviarMensagemWhatsApp(TELEFONE_CHEFE, msgWa);
+            const telefoneChefeAtual = getTelefoneChefe();
+            const resultado = await enviarMensagemWhatsApp(telefoneChefeAtual, msgWa);
             if (resultado?.sucesso && resultado?.messageId) {
               // Registra o msgId para rastrear reações/respostas futuras
               const { cacheMsgParaSolicitacao } = getWhatsAppState();
@@ -115,7 +116,8 @@ export function iniciarObservadorSolicitacoes() {
           }
 
           // ── 2. Notifica por E-mail ────────────────────────────────────────
-          if (EMAIL_CHEFE) {
+          const emailChefeAtual = getEmailChefe();
+          if (emailChefeAtual) {
             const htmlEmail = `
 <!DOCTYPE html>
 <html>
@@ -149,12 +151,12 @@ export function iniciarObservadorSolicitacoes() {
 
             try {
               await enviarEmail({
-                to: EMAIL_CHEFE,
+                to: emailChefeAtual,
                 subject: `🔔 [SIGE] Novo Cadastro: ${nome} – Aprovar / Rejeitar`,
                 html: htmlEmail,
                 text: `Nova solicitação SIGE\nNome: ${nome}\nE-mail: ${dados.email}\nPerfil: ${perfil}\n\nAprovar: ${linkAprovar}\nRejeitar: ${linkRejeitar}`,
               });
-              console.log(`[E-mail] Chefe notificado em: ${EMAIL_CHEFE}`);
+              console.log(`[E-mail] Chefe notificado em: ${emailChefeAtual}`);
 
               // Marca como notificado mesmo que WhatsApp tenha falhado
               await db.collection('solicitacoes_login').doc(id).update({
@@ -180,7 +182,6 @@ export function iniciarObservadorOcorrencias() {
   observarOcorrencias({
     db,
     enviarMensagem: enviarMensagemWhatsApp,
-    telefoneChefe: TELEFONE_CHEFE,
   });
 
   console.log('[Firestore] Ouvindo alterações em ocorrências e máquinas...');
@@ -206,6 +207,8 @@ export function iniciarObservadorRecuperacoes() {
 // ---------------------------------------------------------------------------
 export async function inicializarBot() {
   // 1. Inicia os observadores do Firestore imediatamente (independente de WhatsApp estar pronto ou não)
+  iniciarObservadorConfigChefe(db);
+  iniciarObservadorAlteracaoChefe({ db, enviarMensagem: enviarMensagemWhatsApp });
   iniciarObservadorSolicitacoes();
   iniciarObservadorOcorrencias();
   iniciarObservadorRecuperacoes();
@@ -221,12 +224,13 @@ export default async function handler(req, res) {
   inicializarBot().catch(console.error);
 
   const state = getWhatsAppState();
+  const telefoneChefeAtual = getTelefoneChefe();
 
   return res.status(200).json({
     status: 'ok',
     whatsapp: {
       connection: state.status,
-      telefoneChefe: TELEFONE_CHEFE ? 'configurado' : 'não configurado',
+      telefoneChefe: telefoneChefeAtual ? 'configurado' : 'não configurado',
     },
     servicos: {
       solicitacoesLogin: observadorSolicitacoesIniciado,

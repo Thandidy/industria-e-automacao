@@ -45,6 +45,7 @@ enum AppPermission {
   // 4. Gestor Industrial (Administrador/Macro)
   visualizarDashboardKpi,
   crudMaquinas, // Permissão EXCLUSIVA: cadastrar e remover máquinas
+  alterarContatoChefe, // Permissão EXCLUSIVA: alterar telefone e e-mail do chefe
 }
 
 // ===== Extensions =====
@@ -159,11 +160,12 @@ extension PerfilUsuarioExtension on PerfilUsuario {
         };
 
       case PerfilUsuario.gestor:
-        // Gestor Industrial: acesso exclusivo a Relatórios & KPIs, Gerenciamento de Máquinas (CRUD) e visualização
+        // Gestor Industrial: acesso exclusivo a Relatórios & KPIs, Gerenciamento de Máquinas (CRUD), contato do chefe e visualização
         return {
           AppPermission.visualizarMaquinas,
           AppPermission.visualizarDashboardKpi,
           AppPermission.crudMaquinas,
+          AppPermission.alterarContatoChefe,
         };
     }
   }

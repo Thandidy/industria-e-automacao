@@ -2,6 +2,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import dbPadrao from './firebase.js';
 import { enviarParaDestinatariosEmail, gerarTemplateNotificacao } from './email.js';
+import { getTelefoneChefe, getEmailChefe } from './config-chefe.js';
 
 // Trava em memória para evitar notificações repetidas em disparos paralelos (TTL de 15 segundos)
 const notificacoesRecentes = new Map();
@@ -242,7 +243,7 @@ export async function notificarParadaMaquina({ db = dbPadrao, enviarMensagem, te
   await enviarParaDestinatarios(enviarMensagem, telefones, mensagem);
 
   // Envio análogo por E-mail (Sistema Híbrido)
-  const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
   const emails = [emailChefe, ...equipeAlerta.map((u) => u.email)].filter(Boolean);
 
   const html = gerarTemplateNotificacao({
@@ -297,7 +298,7 @@ export async function notificarFaltaMaterial({ db = dbPadrao, enviarMensagem, te
   await enviarParaDestinatarios(enviarMensagem, telefones, mensagem);
 
   // Envio análogo por E-mail (Sistema Híbrido)
-  const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
   const emails = [emailChefe, ...supervisores.map((u) => u.email)].filter(Boolean);
 
   const html = gerarTemplateNotificacao({
@@ -357,7 +358,7 @@ export async function notificarDesignacaoTecnico({ db = dbPadrao, enviarMensagem
   // Envio análogo por E-mail (Sistema Híbrido)
   const emailDestinatarios = [];
   if (tecnico.email) emailDestinatarios.push(tecnico.email);
-  const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
   if (emailChefe) emailDestinatarios.push(emailChefe);
 
   const html = gerarTemplateNotificacao({
@@ -476,7 +477,7 @@ export async function notificarReparoFinalizado({ db = dbPadrao, enviarMensagem,
   await enviarParaDestinatarios(enviarMensagem, telefones, mensagem);
 
   // Envio análogo por E-mail (Sistema Híbrido)
-  const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
   const emails = [
     emailChefe,
     ...tecnicos.map((u) => u.email),
@@ -551,7 +552,7 @@ export async function notificarSolicitacaoUrgente({ db = dbPadrao, enviarMensage
 
   // Envio análogo por E-mail (Sistema Híbrido)
   const emails = new Set();
-  const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+  const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
   if (emailChefe) emails.add(emailChefe);
 
   supervisores.forEach((s) => s.email && emails.add(s.email));
@@ -650,7 +651,7 @@ export async function verificarMaquinasParadas3Dias({ db = dbPadrao, enviarMensa
 
         // Envio análogo por E-mail (Sistema Híbrido)
         const emails = new Set();
-        const emailChefe = (process.env.EMAIL_CHEFE || 'nathansoaresalves@outlook.com').trim();
+        const emailChefe = getEmailChefe() || 'nathansoaresalves@outlook.com';
         if (emailChefe) emails.add(emailChefe);
 
         supervisores.forEach((s) => s.email && emails.add(s.email));
@@ -700,7 +701,7 @@ export async function verificarMaquinasParadas3Dias({ db = dbPadrao, enviarMensa
 export function observarOcorrencias({
   db = dbPadrao,
   enviarMensagem,
-  telefoneChefe = process.env.TELEFONE_CHEFE,
+  telefoneChefe,
   nomeColecaoOcorrencias = 'ocorrencias',
   nomeColecaoMaquinas = 'maquinas',
 } = {}) {
@@ -708,7 +709,13 @@ export function observarOcorrencias({
     throw new Error('[mensagens.js] Instância do Firestore não fornecida para observarOcorrencias.');
   }
 
-  const opcoes = { db, enviarMensagem, telefoneChefe };
+  const opcoes = {
+    db,
+    enviarMensagem,
+    get telefoneChefe() {
+      return telefoneChefe || getTelefoneChefe();
+    },
+  };
   const ocorrenciasAnteriores = new Map();
   const maquinasAnteriores = new Map();
 

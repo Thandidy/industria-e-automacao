@@ -16,6 +16,7 @@ import path from 'path';
 import os from 'os';
 import { db, FieldValue } from './firebase.js';
 import { enviarEmail, gerarTemplateNotificacao } from './email.js';
+import { getTelefoneChefe, getLidChefe } from './config-chefe.js';
 
 dotenv.config();
 
@@ -112,7 +113,7 @@ export async function enviarMensagemWhatsApp(destinatario, mensagem) {
 
   let jid = destinatario;
   if (!jid) {
-    const tel = (process.env.TELEFONE_CHEFE || '').trim().replace(/['"]+/g, '');
+    const tel = getTelefoneChefe();
     const digitos = tel.replace(/\D/g, '');
     jid = digitos ? `${digitos}@s.whatsapp.net` : null;
   } else if (!jid.endsWith('@s.whatsapp.net') && !jid.endsWith('@lid')) {
@@ -197,7 +198,7 @@ export async function conectarCliente() {
                                 `Olá! O bot do WhatsApp foi conectado e está 100% operacional.\n` +
                                 `📅 *Data/Hora:* ${agora}\n` +
                                 `⚙️ *Status:* Monitoramento de solicitações, aprovações e máquinas ativo!`;
-          await enviarMensagemWhatsApp(process.env.TELEFONE_CHEFE, msgBoasVindas);
+          await enviarMensagemWhatsApp(getTelefoneChefe(), msgBoasVindas);
         } catch (errNotif) {
           console.error('[WhatsApp] Falha ao enviar aviso de conexão para o chefe:', errNotif?.message || errNotif);
         }
@@ -238,8 +239,8 @@ export async function conectarCliente() {
         // Trata reação recebida (ex: 👍, ✅, 👎, ❌)
         const reacao = m.message?.reactionMessage;
 
-        const telefoneChefeConfig = (process.env.TELEFONE_CHEFE || '').trim().replace(/\D/g, '');
-        const lidChefeConfig = (process.env.LID_CHEFE || '').trim();
+        const telefoneChefeConfig = getTelefoneChefe().replace(/\D/g, '');
+        const lidChefeConfig = getLidChefe();
         const deChefe = de && (
           (telefoneChefeConfig && de.includes(telefoneChefeConfig)) ||
           (lidChefeConfig && de === lidChefeConfig) ||

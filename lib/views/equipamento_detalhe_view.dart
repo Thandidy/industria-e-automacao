@@ -421,24 +421,18 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
                   child: Text('Nenhum técnico cadastrado encontrado.', style: TextStyle(color: Colors.red)),
                 )
               else
-                RadioGroup<String>(
-                  groupValue: tecnicoIdSelecionado,
-                  onChanged: (v) {
-                    setDialogState(() {
-                      tecnicoIdSelecionado = v;
-                      final tec = tecnicos.firstWhere((t) => t['id'] == v, orElse: () => {});
-                      tecnicoNomeSelecionado = tec['nome'];
-                    });
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: tecnicos.map((tec) => RadioListTile<String>(
-                          title: Text(tec['nome']!),
-                          subtitle: Text('ID: ${tec['id']}'),
-                          value: tec['id']!,
-                        )).toList(),
-                  ),
-                ),
+                ...tecnicos.map((tec) => RadioListTile<String>(
+                      title: Text(tec['nome']!),
+                      subtitle: Text('ID: ${tec['id']}'),
+                      value: tec['id']!,
+                      groupValue: tecnicoIdSelecionado,
+                      onChanged: (v) {
+                        setDialogState(() {
+                          tecnicoIdSelecionado = v;
+                          tecnicoNomeSelecionado = tec['nome'];
+                        });
+                      },
+                    )),
             ],
           ),
           actions: [
@@ -761,24 +755,18 @@ class _EquipamentoDetalheViewState extends State<EquipamentoDetalheView> {
               const SizedBox(height: 16),
               const Text('Selecione o técnico responsável:', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              RadioGroup<String>(
-                groupValue: tecnicoIdSelecionado,
-                onChanged: (v) {
-                  setDialogState(() {
-                    tecnicoIdSelecionado = v;
-                    final tec = tecnicos.firstWhere((t) => t['id'] == v, orElse: () => {});
-                    tecnicoNomeSelecionado = tec['nome'];
-                  });
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: tecnicos.map((tec) => RadioListTile<String>(
-                        title: Text(tec['nome']!),
-                        subtitle: Text('ID: ${tec['id']}'),
-                        value: tec['id']!,
-                      )).toList(),
-                ),
-              ),
+              ...tecnicos.map((tec) => RadioListTile<String>(
+                    title: Text(tec['nome']!),
+                    subtitle: Text('ID: ${tec['id']}'),
+                    value: tec['id']!,
+                    groupValue: tecnicoIdSelecionado,
+                    onChanged: (v) {
+                      setDialogState(() {
+                        tecnicoIdSelecionado = v;
+                        tecnicoNomeSelecionado = tec['nome'];
+                      });
+                    },
+                  )),
             ],
           ),
           actions: [
@@ -1057,29 +1045,9 @@ class _AcoesRBACCard extends StatelessWidget {
               if (oc != null) ...[
                 // Botão 1: Aprovar Manutenção & Designar Técnico
                 // REGRA: Supervisor só pode designar técnicos em casos de paradas críticas!
-                // Além disso, bloqueia se o técnico já iniciou o atendimento ou se há pedido de material
                 Builder(
                   builder: (context) {
-                    final jaIniciouOuPediuMaterial = oc.dataInicio != null ||
-                        oc.status == StatusOcorrencia.emAndamento ||
-                        oc.solicitouMaterial ||
-                        oc.status == StatusOcorrencia.aguardandoMaterial ||
-                        equipamento.status == StatusEquipamento.manutencao ||
-                        equipamento.status == StatusEquipamento.aguardandoMaterial;
-
-                    final podeDesignar = oc.ehCritica && !jaIniciouOuPediuMaterial;
-
-                    String rotuloBotao;
-                    if (!oc.ehCritica) {
-                      rotuloBotao = 'Designação Restrita a Paradas Críticas (Livre p/ Técnicos)';
-                    } else if (jaIniciouOuPediuMaterial) {
-                      rotuloBotao = 'Atendimento em Curso (Designação Bloqueada)';
-                    } else if (oc.tecnicoDesignado != null) {
-                      rotuloBotao = 'Reatribuir Técnico (${oc.tecnicoDesignado})';
-                    } else {
-                      rotuloBotao = 'Aprovar Manutenção & Designar Técnico';
-                    }
-
+                    final podeDesignar = oc.ehCritica;
                     return ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: podeDesignar ? Colors.teal.shade700 : null,
@@ -1092,7 +1060,11 @@ class _AcoesRBACCard extends StatelessWidget {
                         color: podeDesignar ? Colors.white : Colors.white38,
                       ),
                       label: Text(
-                        rotuloBotao,
+                        podeDesignar
+                            ? (oc.tecnicoDesignado != null
+                                ? 'Aprovar Manutenção & Designar Técnico (${oc.tecnicoDesignado})'
+                                : 'Aprovar Manutenção & Designar Técnico')
+                            : 'Designação Restrita a Paradas Críticas (Livre p/ Técnicos)',
                         style: TextStyle(
                           color: podeDesignar ? Colors.white : Colors.white38,
                           fontWeight: FontWeight.bold,
