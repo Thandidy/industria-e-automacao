@@ -1,8 +1,10 @@
 // lib/views/solicitar_acesso_view.dart
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/constants.dart';
+import '../utils/validators.dart';
 import '../widgets/snackbar_helper.dart';
 
 /// Tela para novos usuários solicitarem cadastro/acesso ao sistema SIGE.
@@ -184,35 +186,63 @@ class _SolicitarAcessoViewState extends State<SolicitarAcessoView> {
           ),
           const SizedBox(height: 16),
 
-          // E-mail / Login
+          // E-mail
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
+            inputFormatters: [
+              FilteringTextInputFormatter.deny(RegExp(r'\s')),
+            ],
             decoration: const InputDecoration(
-              labelText: 'E-mail ou Matrícula',
+              labelText: 'E-mail',
+              hintText: 'Ex: colaborador@empresa.com',
               prefixIcon: Icon(Icons.alternate_email),
               border: OutlineInputBorder(),
             ),
             validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Informe seu e-mail ou matrícula';
+              if (value == null || value.isEmpty) {
+                return 'Informe seu e-mail';
+              }
+              if (value.contains(RegExp(r'\s'))) {
+                return 'O e-mail não pode conter espaços';
+              }
+              if (!value.contains('@') || !Validators.isValidEmail(value)) {
+                return 'Informe um e-mail válido contendo @';
               }
               return null;
             },
           ),
           const SizedBox(height: 16),
 
-          // Telefone / WhatsApp (Opcional)
+          // Telefone / WhatsApp
           TextFormField(
             controller: _telefoneController,
-            keyboardType: TextInputType.phone,
+            keyboardType: TextInputType.number,
+            maxLength: 11,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(11),
+            ],
             decoration: const InputDecoration(
-              labelText: 'Telefone / WhatsApp (Opcional)',
+              labelText: 'Telefone / WhatsApp (11 dígitos)',
               hintText: 'Ex: 11999998888',
-              helperText: 'Você receberá uma mensagem no WhatsApp quando seu acesso for aprovado',
+              helperText: 'Apenas números (DDD + 9 dígitos), sem espaços',
               prefixIcon: Icon(Icons.phone_android),
               border: OutlineInputBorder(),
+              counterText: '',
             ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Informe o telefone com DDD (11 dígitos)';
+              }
+              if (!RegExp(r'^\d+$').hasMatch(value)) {
+                return 'Digite apenas números, sem espaços';
+              }
+              if (value.length != 11) {
+                return 'O telefone deve conter exatamente 11 dígitos';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 16),
 
