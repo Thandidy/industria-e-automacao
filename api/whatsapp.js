@@ -14,6 +14,25 @@ import { getTelefoneChefe, getLidChefe } from './config-chefe.js';
 
 const { Client, LocalAuth } = pkg;
 
+class SafeLocalAuth extends LocalAuth {
+  async logout() {
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      try {
+        await super.logout();
+        return;
+      } catch (err) {
+        const msg = err?.message || String(err);
+        if (msg.includes('EBUSY') || err?.code === 'EBUSY') {
+          await new Promise((r) => setTimeout(r, 800 * (tentativa + 1)));
+          continue;
+        }
+        throw err;
+      }
+    }
+    console.warn('[WhatsApp] lockfile ainda em uso no logout; a sessão será limpa na próxima inicialização.');
+  }
+}
+
 dotenv.config();
 
 // ---------------------------------------------------------------------------
@@ -51,8 +70,21 @@ function obterDiretorioAuth() {
 
 async function limparAuthLocal() {
   const dir = obterDiretorioAuth();
-  try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {}
-  console.log('[WhatsApp] Sessão .wwebjs_auth removida');
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      console.log('[WhatsApp] Sessão .wwebjs_auth removida');
+      return;
+    } catch (err) {
+      if (err?.code === 'EBUSY' || (err?.message || '').includes('EBUSY')) {
+        await new Promise((r) => setTimeout(r, 800 * (tentativa + 1)));
+        continue;
+      }
+      console.warn('[WhatsApp] Aviso ao limpar .wwebjs_auth:', err?.message || err);
+      return;
+    }
+  }
+  console.warn('[WhatsApp] Não foi possível remover .wwebjs_auth imediatamente (arquivo bloqueado pelo navegador).');
 }
 
 function resolverChromeExecutable() {
@@ -150,12 +182,13 @@ export async function enviarMensagemWhatsApp(destinatario, mensagem) {
 async function desconectarCliente({ fazerLogout = false } = {}) {
   if (client) {
     try {
-      if (fazerLogout) await client.logout();
-    } catch (_) {}
-    try {
       await client.destroy();
     } catch (_) {}
     client = null;
+  }
+  if (fazerLogout) {
+    await new Promise((r) => setTimeout(r, 800));
+    await limparAuthLocal();
   }
   connectionStatus = 'disconnected';
   await atualizarEstado({ status: 'desconectado' });
@@ -210,7 +243,7 @@ export async function conectarCliente() {
     }
 
     client = new Client({
-      authStrategy: new LocalAuth({
+      authStrategy: new SafeLocalAuth({
         clientId: 'sige-bot',
         dataPath: obterDiretorioAuth(),
       }),
@@ -262,8 +295,7 @@ export async function conectarCliente() {
       console.error('[WhatsApp] ❌ Falha na autenticação:', msg);
       connectionStatus = 'disconnected';
       reconectando = false;
-      await atualizarEstado({ status: 'desconectado' });
-      await limparAuthLocal();
+      await desconectarCliente({ fazerLogout: true });
       setTimeout(conectarCliente, 5_000);
     });
 
@@ -274,7 +306,7 @@ export async function conectarCliente() {
       await atualizarEstado({ status: 'desconectado' });
 
       if (String(reason).toUpperCase().includes('LOGOUT')) {
-        await limparAuthLocal();
+        await desconectarCliente({ fazerLogout: true });
         setTimeout(conectarCliente, 3_000);
       } else {
         setTimeout(conectarCliente, 5_000);
