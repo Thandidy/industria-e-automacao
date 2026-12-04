@@ -172,6 +172,10 @@ class _SolicitarAcessoViewState extends State<SolicitarAcessoView> {
           // Nome Completo
           TextFormField(
             controller: _nomeController,
+            textCapitalization: TextCapitalization.words,
+            inputFormatters: [
+              FilteringTextInputFormatter.deny(RegExp(r'[0-9]')),
+            ],
             decoration: const InputDecoration(
               labelText: 'Nome Completo',
               prefixIcon: Icon(Icons.badge_outlined),
@@ -180,6 +184,12 @@ class _SolicitarAcessoViewState extends State<SolicitarAcessoView> {
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
                 return 'Informe seu nome completo';
+              }
+              if (RegExp(r'[0-9]').hasMatch(value)) {
+                return 'O nome não pode conter números';
+              }
+              if (value.trim().length < 3) {
+                return 'O nome deve ter pelo menos 3 caracteres';
               }
               return null;
             },
